@@ -13,7 +13,6 @@ Fonte oficial: `ftp://ftp.datasus.gov.br/siasus/`
 |---------|---------|----------|
 | `BPA_LEIAME.txt` | 68K | [⬇️ Download](https://github.com/MiguelReisB/SIASUS/raw/main/bpa/BPA_LEIAME.txt) |
 | `BPAMAG0501.exe` | 7.5M | [⬇️ Download](https://github.com/MiguelReisB/SIASUS/raw/main/bpa/BPAMAG0501.exe) |
-| `BPAMAG0500.exe` | 7.5M | [⬇️ Download](https://github.com/MiguelReisB/SIASUS/raw/main/bpa/BPAMAG0500.exe) |
 
 ## 🗃️ BDSIA - Tabelas Nacionais (nome: BDSIA + AAAAMM + revisão)
 
@@ -35,7 +34,6 @@ Fonte oficial: `ftp://ftp.datasus.gov.br/siasus/`
 | `FPO_Leiame.txt` | 76K | [⬇️ Download](https://github.com/MiguelReisB/SIASUS/raw/main/fpo/FPO_Leiame.txt) |
 | `FPOMAG_Instalador_0100.exe` | 6.1M | [⬇️ Download](https://github.com/MiguelReisB/SIASUS/raw/main/fpo/FPOMAG_Instalador_0100.exe) |
 | `FPOMAG_Atualiza_0308.exe` | 3.5M | [⬇️ Download](https://github.com/MiguelReisB/SIASUS/raw/main/fpo/FPOMAG_Atualiza_0308.exe) |
-| `FPOMAG_Atualiza_0307.exe` | 3.5M | [⬇️ Download](https://github.com/MiguelReisB/SIASUS/raw/main/fpo/FPOMAG_Atualiza_0307.exe) |
 
 > Primeira instalação: rode o `Instalador` e depois o `Atualiza` mais recente.
 
@@ -46,7 +44,6 @@ Fonte oficial: `ftp://ftp.datasus.gov.br/siasus/`
 | `layout_Exportacao_APAC.pdf` | 416K | [⬇️ Download](https://github.com/MiguelReisB/SIASUS/raw/main/apac/layout_Exportacao_APAC.pdf) |
 | `LERNOTAS.TXT` | 100K | [⬇️ Download](https://github.com/MiguelReisB/SIASUS/raw/main/apac/LERNOTAS.TXT) |
 | `APACMAG_0404.exe` | 2.1M | [⬇️ Download](https://github.com/MiguelReisB/SIASUS/raw/main/apac/APACMAG_0404.exe) |
-| `APACMAG_0403.exe` | 2.1M | [⬇️ Download](https://github.com/MiguelReisB/SIASUS/raw/main/apac/APACMAG_0403.exe) |
 
 ## 🏥 RAAS - Registro das Ações Ambulatoriais de Saúde
 
@@ -70,4 +67,4 @@ Arquivos públicos mantidos pelo Ministério da Saúde. Este repositório apenas
 
 ---
 
-🤖 Última atualização: 07/12/2026 20:20 (Brasília)
+🤖 Última atualização: 08/12/2026 18:08 (Brasília)
