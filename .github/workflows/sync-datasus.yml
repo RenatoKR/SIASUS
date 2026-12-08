@@ -35,8 +35,22 @@ jobs:
 
           # sincronizar PASTA_FTP DESTINO QTD REGEX
           # Mantém em DESTINO os QTD arquivos de maior versão que casam com REGEX.
+          # Atenção: como a função é chamada com "||", o "set -e" não vale aqui dentro.
+          # Por isso cada comando que pode falhar é conferido.
+
+          # instalar PASTA_FTP ARQUIVO DESTINO: só grava se o download terminar bem
+          instalar() {
+            rm -f /tmp/download.part
+            if baixar "$1" "$2" /tmp/download.part && mv /tmp/download.part "$3/$2"; then
+              return 0
+            fi
+            rm -f /tmp/download.part
+            echo "::error::Falha ao baixar $1/$2"
+            return 1
+          }
+
           sincronizar() {
-            local origem=$1 destino=$2 qtd=$3 regex=$4 lista arquivo
+            local origem=$1 destino=$2 qtd=$3 regex=$4 lista arquivo falhou=0
             mkdir -p "$destino"
             lista=$(lftp -c "$FTP; cd $origem; cls -1" | grep -iE "$regex" | sort -V | tail -n "$qtd") || true
 
@@ -49,34 +63,46 @@ jobs:
             while IFS= read -r arquivo; do
               [ -f "$destino/$arquivo" ] && continue
               echo "⬇️  $origem/$arquivo"
-              baixar "$origem" "$arquivo" "/tmp/download.part"
-              mv /tmp/download.part "$destino/$arquivo"
+              instalar "$origem" "$arquivo" "$destino" || falhou=1
             done <<< "$lista"
 
-            # Remove versões antigas (só depois que os novos foram baixados)
+            # Se algum novo não chegou, mantém os antigos
+            [ "$falhou" -eq 0 ] || return 1
+
             for arquivo in "$destino"/*; do
               arquivo=${arquivo##*/}
               if grep -qiE "$regex" <<< "$arquivo" && ! grep -qxF "$arquivo" <<< "$lista"; then
                 echo "🗑️  $destino/$arquivo"
-                rm "$destino/$arquivo"
+                rm "$destino/$arquivo" || falhou=1
               fi
             done
+            return "$falhou"
           }
 
           # documentos PASTA_FTP DESTINO REGEX
           # Sempre baixa de novo: o nome não muda quando o conteúdo é atualizado.
           documentos() {
-            local origem=$1 destino=$2 regex=$3 lista arquivo
-            lista=$(lftp -c "$FTP; cd $origem; cls -1" | grep -iE "$regex") || true
+            local origem=$1 destino=$2 regex=$3 todos lista arquivo falhou=0
+            mkdir -p "$destino"
+            if ! todos=$(lftp -c "$FTP; cd $origem; cls -1"); then
+              echo "::error::Não foi possível listar $origem"
+              return 1
+            fi
+            lista=$(grep -iE "$regex" <<< "$todos") || true
+            if [ -z "$lista" ]; then
+              echo "::warning::Nenhum documento em $origem para $regex"
+              return 0
+            fi
+
             while IFS= read -r arquivo; do
-              [ -z "$arquivo" ] && continue
-              rm -f /tmp/download.part
-              if baixar "$origem" "$arquivo" "/tmp/download.part"; then
-                mv /tmp/download.part "$destino/$arquivo"
+              if instalar "$origem" "$arquivo" "$destino"; then
+                # Se o DATASUS só mudou maiúsculas/minúsculas, remove a cópia antiga
+                find "$destino" -maxdepth 1 -iname "$arquivo" ! -name "$arquivo" -delete
               else
-                echo "::warning::Falha ao baixar $origem/$arquivo"
+                falhou=1
               fi
             done <<< "$lista"
+            return "$falhou"
           }
 
           # Um sistema com erro não impede os outros
@@ -176,4 +202,3 @@ jobs:
         run: |
           echo "::error::Um ou mais sistemas falharam; veja o passo 'Download files'"
           exit 1
-
