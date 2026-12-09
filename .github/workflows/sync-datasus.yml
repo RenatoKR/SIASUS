@@ -1,204 +1,35 @@
 name: Sync DATASUS SIASUS
 
 on:
-  schedule:
-    - cron: '0 9 * * *'  # Diariamente às 9h UTC (6h BRT)
   workflow_dispatch:
+  schedule:
+    - cron: '0 10 * * *'  # Todo dia às 7h da matina no horário de Brasília
 
 permissions:
   contents: write
 
 concurrency:
-  group: sync-datasus
+  group: sync-siasus
 
 jobs:
   sync:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Install lftp
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y lftp
+      - name: Publicar no Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -u sync.py publicar
 
-      - name: Download files
-        run: |
-          set -euo pipefail
-          FTP="set ftp:ssl-allow no; set net:max-retries 3; set net:timeout 30; set cmd:fail-exit yes; open ftp://anonymous:@ftp.datasus.gov.br"
-
-          baixar() { # pasta_ftp arquivo destino
-            lftp -c "$FTP; cd $1; get \"$2\" -o \"$3\""
-          }
-
-          # sincronizar PASTA_FTP DESTINO QTD REGEX
-          # Mantém em DESTINO os QTD arquivos de maior versão que casam com REGEX.
-          # Atenção: como a função é chamada com "||", o "set -e" não vale aqui dentro.
-          # Por isso cada comando que pode falhar é conferido.
-
-          # instalar PASTA_FTP ARQUIVO DESTINO: só grava se o download terminar bem
-          instalar() {
-            rm -f /tmp/download.part
-            if baixar "$1" "$2" /tmp/download.part && mv /tmp/download.part "$3/$2"; then
-              return 0
-            fi
-            rm -f /tmp/download.part
-            echo "::error::Falha ao baixar $1/$2"
-            return 1
-          }
-
-          sincronizar() {
-            local origem=$1 destino=$2 qtd=$3 regex=$4 lista arquivo falhou=0
-            mkdir -p "$destino"
-            lista=$(lftp -c "$FTP; cd $origem; cls -1" | grep -iE "$regex" | sort -V | tail -n "$qtd") || true
-
-            # Lista vazia = FTP fora do ar ou nome mudou: não apaga nada
-            if [ -z "$lista" ]; then
-              echo "::error::Nada encontrado em $origem para $regex"
-              return 1
-            fi
-
-            while IFS= read -r arquivo; do
-              [ -f "$destino/$arquivo" ] && continue
-              echo "⬇️  $origem/$arquivo"
-              instalar "$origem" "$arquivo" "$destino" || falhou=1
-            done <<< "$lista"
-
-            # Se algum novo não chegou, mantém os antigos
-            [ "$falhou" -eq 0 ] || return 1
-
-            for arquivo in "$destino"/*; do
-              arquivo=${arquivo##*/}
-              if grep -qiE "$regex" <<< "$arquivo" && ! grep -qxF "$arquivo" <<< "$lista"; then
-                echo "🗑️  $destino/$arquivo"
-                rm "$destino/$arquivo" || falhou=1
-              fi
-            done
-            return "$falhou"
-          }
-
-          # documentos PASTA_FTP DESTINO REGEX
-          # Sempre baixa de novo: o nome não muda quando o conteúdo é atualizado.
-          documentos() {
-            local origem=$1 destino=$2 regex=$3 todos lista arquivo falhou=0
-            mkdir -p "$destino"
-            if ! todos=$(lftp -c "$FTP; cd $origem; cls -1"); then
-              echo "::error::Não foi possível listar $origem"
-              return 1
-            fi
-            lista=$(grep -iE "$regex" <<< "$todos") || true
-            if [ -z "$lista" ]; then
-              echo "::warning::Nenhum documento em $origem para $regex"
-              return 0
-            fi
-
-            while IFS= read -r arquivo; do
-              if instalar "$origem" "$arquivo" "$destino"; then
-                # Se o DATASUS só mudou maiúsculas/minúsculas, remove a cópia antiga
-                find "$destino" -maxdepth 1 -iname "$arquivo" ! -name "$arquivo" -delete
-              else
-                falhou=1
-              fi
-            done <<< "$lista"
-            return "$falhou"
-          }
-
-          # Um sistema com erro não impede os outros
-          falhas=0
-
-          sincronizar /siasus/BPA  bpa   6 '^BPAMAG[0-9]+\.exe$'            || falhas=1
-          documentos  /siasus/BPA  bpa     '^BPA_LEIAME\.txt$'              || falhas=1
-
-          sincronizar /siasus/SIA  bdsia 6 '^BDSIA[0-9]{6}[a-z]\.exe$'      || falhas=1
-          documentos  /siasus/SIA  bdsia   '^(BDNOTAS|LERNOTAS)\.txt$'      || falhas=1
-
-          sincronizar /siasus/FPO  fpo   1 '^FPOMAG_Instalador_[0-9]+\.exe$' || falhas=1
-          sincronizar /siasus/FPO  fpo   2 '^FPOMAG_Atualiza_[0-9]+\.exe$'   || falhas=1
-          documentos  /siasus/FPO  fpo     '^FPO_Leiame\.txt$'              || falhas=1
-
-          sincronizar /siasus/APAC apac  2 '^APACMAG_[0-9]+\.exe$'          || falhas=1
-          documentos  /siasus/APAC apac    '^(LERNOTAS\.txt|layout_Exportacao_APAC\.pdf)$' || falhas=1
-
-          sincronizar /siasus/RAAS raas  1 '^RAAS3_SETUP_[0-9]+\.exe$'      || falhas=1
-          sincronizar /siasus/RAAS raas  2 '^RAAS3_ATUALIZA_[0-9]+\.exe$'   || falhas=1
-          documentos  /siasus/RAAS raas    '^(raas_leiame\.txt|lerNotas\.txt|Layout_Exportacao_RAAS\.pdf)$' || falhas=1
-
-          echo "FALHAS=$falhas" >> "$GITHUB_ENV"
-
-      - name: Generate README
-        run: |
-          set -euo pipefail
-          # Sem arquivo novo, não mexe no README (evita um commit por dia só com a data)
-          if [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ -z "$(git status --porcelain)" ]; then
-            exit 0
-          fi
-
-          BASE="https://github.com/$GITHUB_REPOSITORY"
-
-          tabela() { # pasta título
-            echo
-            echo "## $2"
-            echo
-            echo "| Arquivo | Tamanho | Download |"
-            echo "|---------|---------|----------|"
-            ls -1 "$1" 2>/dev/null | sort -rV | while IFS= read -r f; do
-              echo "| \`$f\` | $(du -h "$1/$f" | cut -f1) | [⬇️ Download]($BASE/raw/$GITHUB_REF_NAME/$1/$f) |"
-            done
-          }
-
-          {
-            echo "# 📊 DATASUS - SIASUS"
-            echo
-            echo "[![Sync Status]($BASE/actions/workflows/sync-datasus.yml/badge.svg)]($BASE/actions/workflows/sync-datasus.yml)"
-            echo
-            echo "Mirror automatizado dos arquivos do **Sistema de Informações Ambulatoriais do SUS (SIA)**,"
-            echo "verificado diariamente às 6h (Brasília) via GitHub Actions."
-            echo
-            echo "Fonte oficial: \`ftp://ftp.datasus.gov.br/siasus/\`"
-
-            tabela bpa   "📦 BPA - Boletim de Produção Ambulatorial"
-            tabela bdsia "🗃️ BDSIA - Tabelas Nacionais (nome: BDSIA + AAAAMM + revisão)"
-            tabela fpo   "💰 FPO - Programação Físico-Orçamentária"
-            echo
-            echo "> Primeira instalação: rode o \`Instalador\` e depois o \`Atualiza\` mais recente."
-            tabela apac  "📋 APAC - Autorização de Procedimentos de Alta Complexidade"
-            tabela raas  "🏥 RAAS - Registro das Ações Ambulatoriais de Saúde"
-            echo
-            echo "> Primeira instalação: rode o \`SETUP\` e depois o \`ATUALIZA\` mais recente."
-
-            echo
-            echo "## 🔗 Repositórios Relacionados"
-            echo
-            echo "- [SIGTAP](https://github.com/$GITHUB_REPOSITORY_OWNER/SIGTAP) - Tabela Unificada de Procedimentos"
-            echo
-            echo "## ⚖️ Dados Públicos"
-            echo
-            echo "Arquivos públicos mantidos pelo Ministério da Saúde. Este repositório apenas facilita o acesso."
-            echo
-            echo "---"
-            echo
-            echo "🤖 Última atualização: $(TZ='America/Sao_Paulo' date '+%d/%m/%Y %H:%M') (Brasília)"
-          } > README.md
-
-      - name: Commit and push changes
+      # Atualiza o README mesmo se algum arquivo falhar
+      - name: Commit do README
+        if: ${{ !cancelled() }}
         run: |
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git config user.name "github-actions[bot]"
           git add -A
-
-          if git diff --staged --quiet; then
-            echo "ℹ️  Nenhuma alteração detectada"
-            exit 0
-          fi
-
-          git commit -m "🔄 Atualização automática SIASUS - $(date -u '+%Y-%m-%d %H:%M')"
+          git diff --staged --quiet && exit 0
+          git commit -m "Atualização automática - $(date -u '+%Y-%m-%d %H:%M')"
           git pull --rebase origin "$GITHUB_REF_NAME"
           git push origin "HEAD:$GITHUB_REF_NAME"
-
-      - name: Report failures
-        if: env.FALHAS == '1'
-        run: |
-          echo "::error::Um ou mais sistemas falharam; veja o passo 'Download files'"
-          exit 1
