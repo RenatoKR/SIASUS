@@ -1,7 +1,7 @@
 # 📊 DATASUS - SIASUS (SIA/BPA)
 
 [![Sync Status](https://github.com/RenatoKR/SIASUS/actions/workflows/sync-datasus.yml/badge.svg)](https://github.com/RenatoKR/SIASUS/actions/workflows/sync-datasus.yml)
-[![Última Atualização](https://img.shields.io/badge/última%20atualização-2026--12--21-blue)](https://github.com/RenatoKR/SIASUS/commits/main)
+[![Última Atualização](https://img.shields.io/badge/última%20atualização-2026--12--22-blue)](https://github.com/RenatoKR/SIASUS/commits/main)
 
 Repositório automatizado com mirror dos arquivos do **Sistema de Informações Ambulatoriais do SUS (SIA)** do DATASUS, incluindo:
 - **BPA** - Boletim de Produção Ambulatorial
@@ -17,11 +17,11 @@ Repositório automatizado com mirror dos arquivos do **Sistema de Informações 
 
 ## 🗃️ Arquivos BDSIA (Últimos 6 Meses)
 
-> **Total:** 6 arquivos | **Tamanho:** 57M
+> **Total:** 6 arquivos | **Tamanho:** 58M
 
 | Arquivo | Competência | Tamanho | Download |
 |---------|-------------|---------|----------|
-| `BDSIA202611a.exe` | Novembro/2026 (rev. a) | 9.8M | [⬇️ Download](https://github.com/RenatoKR/SIASUS/raw/main/bdsia/BDSIA202611a.exe) |
+| `BDSIA202611b.exe` | Novembro/2026 (rev. b) | 11M | [⬇️ Download](https://github.com/RenatoKR/SIASUS/raw/main/bdsia/BDSIA202611b.exe) |
 | `BDSIA202610b.exe` | Outubro/2026 (rev. b) | 9.6M | [⬇️ Download](https://github.com/RenatoKR/SIASUS/raw/main/bdsia/BDSIA202610b.exe) |
 | `BDSIA202609c.exe` | Setembro/2026 (rev. c) | 9.7M | [⬇️ Download](https://github.com/RenatoKR/SIASUS/raw/main/bdsia/BDSIA202609c.exe) |
 | `BDSIA202608c.exe` | Agosto/2026 (rev. c) | 9.4M | [⬇️ Download](https://github.com/RenatoKR/SIASUS/raw/main/bdsia/BDSIA202608c.exe) |
@@ -122,8 +122,8 @@ Este repositório apenas facilita o acesso aos arquivos oficiais.
 
 <div align="center">
 
-**🤖 Atualizado automaticamente** | Última execução: 2026-12-21 15:34:36 BRT
+**🤖 Atualizado automaticamente** | Última execução: 2026-12-22 13:30:27 BRT
 
-📦 Tamanho total: 405M
+📦 Tamanho total: 406M
 
 </div>
